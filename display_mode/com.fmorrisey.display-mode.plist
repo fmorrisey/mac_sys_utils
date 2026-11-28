@@ -19,6 +19,10 @@
         <key>DISPLAY_MODE_ON_CHANGE</key><string>__HOME__/Code/mac_sys_utils/skyrim_mods/skymod.py res auto</string>
         <!-- do not switch while a Wine game is running (it would lose its audio); 0 to switch regardless -->
         <key>DISPLAY_MODE_GAME_GUARD</key><string>1</string>
+        <!-- keep the lid-closed Mac awake across a TV link blink: pmset disablesleep 1 while the TV is present on AC,
+             back to 0 once it has been gone for GRACE seconds or on battery. Needs: sudo ./install-sleepguard.sh -->
+        <key>DISPLAY_MODE_SLEEP_GUARD</key><string>1</string>
+        <key>DISPLAY_MODE_SLEEP_GUARD_GRACE</key><string>120</string>
     </dict>
     <key>RunAtLoad</key><true/>
     <key>KeepAlive</key><true/>

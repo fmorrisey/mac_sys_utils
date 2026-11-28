@@ -6,6 +6,7 @@
 import Foundation
 import CoreGraphics
 import Darwin
+import IOKit.ps
 
 // MARK: - config (environment, set in the LaunchAgent plist)
 let env = ProcessInfo.processInfo.environment
@@ -32,6 +33,13 @@ let requireMode: (Int, Int)? = {
     return (w, h)
 }()
 let virtualVendor: UInt32 = 0x756e6b6e   // "unkn": macOS's headless virtual display
+/// Sleep guard: with the lid closed, macOS enters "Clamshell Sleep" ~6 s after the external display vanishes, so a
+/// 2-second TV link blink became a one-minute outage (2026-11-22 18:53). While a managed display is present on AC
+/// power the agent sets `pmset disablesleep 1`; once the display has been gone for the grace period (a real power-off
+/// or unplug) or the Mac is on battery, it sets it back to 0 so normal sleep returns. Needs the sudoers rule from
+/// install-sleepguard.sh. Manual reset at any time: sudo pmset -a disablesleep 0
+let sleepGuard = env["DISPLAY_MODE_SLEEP_GUARD"] != "0"
+let sleepGuardGrace: TimeInterval = Double(env["DISPLAY_MODE_SLEEP_GUARD_GRACE"] ?? "") ?? 120
 
 // MARK: - helpers
 func ts() -> String { let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd HH:mm:ss"; return f.string(from: Date()) }
@@ -90,6 +98,32 @@ func runningGame() -> String? {
     return nil
 }
 
+// MARK: - sleep guard helpers
+func onACPower() -> Bool {
+    guard let info = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
+          let t = IOPSGetProvidingPowerSourceType(info)?.takeRetainedValue() else { return true }
+    return (t as String) == "AC Power"
+}
+func run(_ path: String, _ args: [String]) -> (Int32, String) {
+    let p = Process(); p.executableURL = URL(fileURLWithPath: path); p.arguments = args
+    let pipe = Pipe(); p.standardOutput = pipe; p.standardError = FileHandle.nullDevice
+    do { try p.run() } catch { return (-1, "") }
+    p.waitUntilExit()
+    return (p.terminationStatus, String(data: pipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? "")
+}
+/// The current `pmset` SleepDisabled flag (absent = 0).
+func sleepDisabledNow() -> Bool {
+    let (_, out) = run("/usr/bin/pmset", ["-g"])
+    for line in out.split(separator: "\n") {
+        let parts = line.split(separator: " ", omittingEmptySubsequences: true)
+        if parts.count >= 2, parts[0] == "SleepDisabled" { return parts[1] == "1" }
+    }
+    return false
+}
+/// Does the sudoers rule from install-sleepguard.sh exist for this user?
+func sleepGuardAllowed() -> Bool { run("/usr/bin/sudo", ["-n", "-l", "/usr/bin/pmset", "-a", "disablesleep", "1"]).0 == 0 }
+func setSleepDisabled(_ on: Bool) -> Bool { run("/usr/bin/sudo", ["-n", "/usr/bin/pmset", "-a", "disablesleep", on ? "1" : "0"]).0 == 0 }
+
 // MARK: - choosing
 func bestMode(for id: CGDirectDisplayID) -> (CGDisplayMode, Int)? {
     let all = modes(id).filter { $0.isUsableForDesktopGUI() }
@@ -123,6 +157,50 @@ final class Agent {
     var pending: DispatchWorkItem?
     var pollTimer: DispatchSourceTimer?
     var lastSeen: [String: Int32] = [:]
+    // sleep guard
+    var guardState: Bool? = nil        // the flag as last read / set
+    var guardLostAt: Date? = nil       // when the managed display vanished while the guard was on
+    var guardAllowed: Bool? = nil      // sudoers rule present? (re-checked every minute while missing)
+    var guardCheckedAt = Date.distantPast
+    var guardNagged = false
+    var sigSource: DispatchSourceSignal?
+    func managedPresent() -> Bool { onlineDisplays().contains(where: managed) }
+    func evaluateSleepGuard(_ why: String) {
+        guard sleepGuard else { return }
+        let ac = onACPower(), present = managedPresent()
+        var want: Bool
+        if !ac { want = false; guardLostAt = nil }
+        else if present { want = true; guardLostAt = nil }
+        else if guardState == true {
+            if guardLostAt == nil {
+                guardLostAt = Date()
+                log("sleep guard: managed display gone; keeping the Mac awake for \(Int(sleepGuardGrace)) s in case it is a blink")
+            }
+            want = Date().timeIntervalSince(guardLostAt!) < sleepGuardGrace
+        } else { want = false }
+        if guardState == want { return }
+        if guardAllowed != true && Date().timeIntervalSince(guardCheckedAt) > 60 {
+            guardCheckedAt = Date(); guardAllowed = sleepGuardAllowed()
+            if guardAllowed == false && !guardNagged {
+                guardNagged = true
+                log("sleep guard: no sudo rule for 'pmset -a disablesleep'; run  sudo ./install-sleepguard.sh  in display_mode/ once (re-checked every minute)")
+                notify("Sleep guard not armed", "Run display_mode/install-sleepguard.sh with sudo once, so the Mac stays awake across TV blinks.")
+            }
+        }
+        guard guardAllowed == true else { return }
+        if setSleepDisabled(want) {
+            guardState = want
+            if !want { guardLostAt = nil }
+            log("sleep guard: disablesleep -> \(want ? 1 : 0) [\(why); \(present ? "managed display present" : "no managed display"); \(ac ? "AC power" : "battery")]")
+        } else {
+            guardAllowed = nil   // re-check the rule next minute
+            log("sleep guard: 'sudo -n pmset -a disablesleep \(want ? 1 : 0)' failed; will retry")
+        }
+    }
+    func releaseSleepGuard(_ why: String) {
+        guard sleepGuard, guardState == true, guardAllowed == true else { return }
+        if setSleepDisabled(false) { guardState = false; log("sleep guard: disablesleep -> 0 [\(why)]") }
+    }
     /// identity -> current mode id, for every online display (managed or not)
     func snapshot() -> [String: Int32] {
         var out: [String: Int32] = [:]
@@ -172,16 +250,28 @@ final class Agent {
         if let v = onlyVendor { banner += String(format: ", vendor 0x%04x only", v) }
         if let (rw, rh) = requireMode { banner += ", only displays offering \(rw)x\(rh)" }
         banner += ", game guard \(gameGuard ? "on" : "off"), poll \(Int(pollSeconds)) s"
+        if sleepGuard { banner += ", sleep guard on (grace \(Int(sleepGuardGrace)) s)" }
         log(banner)
         apply(reason: "startup")
+        if sleepGuard {
+            guardState = sleepDisabledNow()
+            if guardState == true { log("sleep guard: disablesleep is already 1 at startup") }
+            evaluateSleepGuard("startup")
+            // launchctl bootout / uninstall send SIGTERM: let the Mac sleep normally again before going
+            signal(SIGTERM, SIG_IGN)
+            let sig = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main)
+            sig.setEventHandler { [self] in releaseSleepGuard("agent stopping"); exit(0) }
+            sig.resume(); sigSource = sig
+        }
         let cb: CGDisplayReconfigurationCallBack = { id, flags, ctx in
             let agent = Unmanaged<Agent>.fromOpaque(ctx!).takeUnretainedValue()
             if flags.contains(.beginConfigurationFlag) { return }
             if flags.contains(.removeFlag) || flags.contains(.disabledFlag) {
                 agent.notified = agent.notified.filter { !$0.hasPrefix(identity(id)) }   // next plug-in may be a different EDID
                 log("display \(identity(id)) removed")
+                agent.evaluateSleepGuard("display removed")
             }
-            if flags.contains(.addFlag) || flags.contains(.enabledFlag) { agent.schedule("display \(identity(id)) added") }
+            if flags.contains(.addFlag) || flags.contains(.enabledFlag) { agent.schedule("display \(identity(id)) added"); agent.evaluateSleepGuard("display added") }
             else if flags.contains(.setModeFlag) { agent.schedule("mode changed on \(identity(id))") }
         }
         CGDisplayRegisterReconfigurationCallback(cb, Unmanaged.passUnretained(self).toOpaque())
@@ -190,6 +280,7 @@ final class Agent {
         let t = DispatchSource.makeTimerSource(queue: .main)
         t.schedule(deadline: .now() + pollSeconds, repeating: pollSeconds)
         t.setEventHandler { [self] in
+            evaluateSleepGuard("poll")   // cheap: only touches pmset when the wanted state changes
             let now = snapshot()
             if now != lastSeen {
                 let gone = lastSeen.keys.filter { now[$0] == nil }, added = now.keys.filter { lastSeen[$0] == nil }
@@ -215,8 +306,15 @@ if args.count >= 3 && args[1] == "set" {
 }
 if args.count >= 2 && args[1] == "--watch" { Agent().watch(); exit(0) }
 if args.count >= 2 && args[1] == "--apply" { Agent().apply(reason: "manual"); exit(0) }
+if args.count >= 2 && args[1] == "--sleep-guard" {
+    let a = Agent()
+    print("sleep guard: \(sleepGuard ? "enabled" : "disabled (DISPLAY_MODE_SLEEP_GUARD=0)"), grace \(Int(sleepGuardGrace)) s")
+    print("pmset SleepDisabled now: \(sleepDisabledNow() ? 1 : 0)   power: \(onACPower() ? "AC" : "battery")   managed display present: \(a.managedPresent())")
+    print("sudo rule installed: \(sleepGuardAllowed() ? "yes" : "no  (sudo ./install-sleepguard.sh)")")
+    exit(0)
+}
 if args.count >= 2 && (args[1] == "-h" || args[1] == "--help") {
-    print("usage: display-mode            list displays and modes (>= 1920 wide)\n       display-mode set IO     switch the external display to mode IO\n       display-mode --apply    one-shot: pick the preferred mode now\n       display-mode --watch    agent: do it on every plug-in (DISPLAY_MODE_PREFER=\"2560x1440@120,...\", DISPLAY_MODE_VENDOR=0x4c2d, DISPLAY_MODE_NOTIFY=0, DISPLAY_MODE_GAME_GUARD=0)")
+    print("usage: display-mode            list displays and modes (>= 1920 wide)\n       display-mode set IO     switch the external display to mode IO\n       display-mode --apply    one-shot: pick the preferred mode now\n       display-mode --sleep-guard  show the clamshell sleep guard state\n       display-mode --watch    agent: do it on every plug-in (DISPLAY_MODE_PREFER=\"2560x1440@120,...\", DISPLAY_MODE_VENDOR=0x4c2d, DISPLAY_MODE_NOTIFY=0, DISPLAY_MODE_GAME_GUARD=0)")
     exit(0)
 }
 for id in onlineDisplays() {

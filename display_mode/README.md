@@ -62,3 +62,26 @@ Notes
 - Nothing on the Mac can make the TV re-present its EDID. Forcing display sleep
   to provoke a re-handshake sent the lid-closed Mac into deep idle (2026-11-20);
   don't. Power-cycle the TV or switch its input instead.
+
+## Sleep guard (clamshell sleep across TV blinks)
+
+With the lid closed, macOS treats the external display vanishing as "no
+display" and enters Clamshell Sleep about 6 seconds later. The Samsung TV
+drops its HDMI link for a second or two on its own every so often, so each
+blink became a one-minute outage with a sleep/wake cycle in the middle
+(2026-11-22 18:53). The agent now keeps `pmset disablesleep` at 1 while a
+managed display is present on AC power, and sets it back to 0 once the
+display has been gone for the grace period (default 120 s, a real power-off
+or unplug) or as soon as the Mac is on battery, so normal lid-closed sleep
+returns. On SIGTERM (uninstall, `launchctl bootout`) it releases the flag.
+
+It needs a sudoers rule, installed once:
+
+```
+sudo ./install-sleepguard.sh            # sudo ./install-sleepguard.sh --remove to undo
+display-mode --sleep-guard              # shows the flag, power source, display, rule
+```
+
+Env: `DISPLAY_MODE_SLEEP_GUARD=0` disables it, `DISPLAY_MODE_SLEEP_GUARD_GRACE`
+sets the grace in seconds. Manual reset at any time: `sudo pmset -a disablesleep 0`.
+Thermal emergency sleep is hardware-driven and not affected.
