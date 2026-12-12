@@ -57,6 +57,15 @@ class Ctx:
         self.state = expand(cfg["state_dir"])
         self.downloads = [expand(d) for d in cfg.get("downloads", [])]
         self.wrapper_patterns = cfg.get("running_patterns", [])
+        # per-game names (defaults = Skyrim SE; fallout4_mods/mods.json overrides them)
+        self.game_name = cfg.get("game_name", "Skyrim")
+        self.game_exe = cfg.get("game_exe", "SkyrimSE.exe")
+        self.launcher_exe = cfg.get("launcher_exe", "SkyrimSELauncher.exe")
+        self.loader_exe = cfg.get("loader_exe", "skse64_loader.exe")
+        self.loader_glob = cfg.get("loader_glob", "skse64_*.dll")
+        self.loader_name = cfg.get("loader_name", "SKSE")
+        self.nexus_domain = cfg.get("nexus_domain", "skyrimspecialedition")
+        self.prefs_ini = expand(cfg.get("prefs_ini", "~/Documents/My Games/Skyrim Special Edition/SkyrimPrefs.ini"))
         self.force = force
         self.verbose = verbose
         self.mods = self.m["mods"]
@@ -124,7 +133,7 @@ class Ctx:
         for pat in self.wrapper_patterns:
             r = subprocess.run(["pgrep", "-f", pat], capture_output=True, text=True)
             if r.returncode == 0:
-                raise SystemExit(f"a Skyrim wrapper is running (pgrep -f '{pat}' matched). Quit Steam in the wrapper first, or use --force.")
+                raise SystemExit(f"a {ctx.game_name} wrapper is running (pgrep -f '{pat}' matched). Quit Steam in the wrapper first, or use --force.")
 
 
 def walk_files(root):
@@ -207,7 +216,7 @@ def plan(ctx, mod, root):
 
 
 def cmd_status(ctx, args):
-    exe = ctx.game / "SkyrimSE.exe"
+    exe = ctx.game / ctx.game_exe
     ver = "?"
     if exe.exists():
         d = exe.read_bytes()
@@ -216,13 +225,13 @@ def cmd_status(ctx, args):
             import struct
             ms, ls = struct.unpack_from("<II", d, i + 8)
             ver = f"{ms >> 16}.{ms & 0xffff}.{ls >> 16}.{ls & 0xffff}"
-    print(f"game dir : {ctx.game}\ngame exe : SkyrimSE.exe {ver}")
-    skse = sorted(ctx.game.glob("skse64_*.dll"))
-    print(f"SKSE     : {', '.join(p.name for p in skse) if skse else 'not installed'}")
-    launcher = ctx.game / "SkyrimSELauncher.exe"
-    bk = ctx.state / "backup" / "skse" / "SkyrimSELauncher.exe"
+    print(f"game dir : {ctx.game}\ngame exe : {ctx.game_exe} {ver}")
+    skse = sorted(ctx.game.glob(ctx.loader_glob))
+    print(f"{ctx.loader_name:<9}: {', '.join(p.name for p in skse) if skse else 'not installed'}")
+    launcher = ctx.game / ctx.launcher_exe
+    bk = ctx.state / "backup" / "skse" / ctx.launcher_exe
     if launcher.exists():
-        print(f"launcher : {'SKSE loader (swapped; original backed up)' if bk.exists() else 'stock Bethesda launcher'}")
+        print(f"launcher : {ctx.loader_name + ' loader (swapped; original backed up)' if bk.exists() else 'stock Bethesda launcher'}")
     print(f"plugins  : {ctx.plugins_txt}")
     print(f"downloads: {', '.join(str(d) for d in ctx.downloads)}\n")
     w = max(len(m["id"]) for m in ctx.mods)
@@ -234,7 +243,7 @@ def cmd_status(ctx, args):
         elif arc:
             s = f"ready      archive: {arc.name}"
         else:
-            s = "missing    " + (f"https://www.nexusmods.com/skyrimspecialedition/mods/{mod['nexus']}?tab=files" if mod.get("nexus") else mod.get("url", ""))
+            s = "missing    " + (f"https://www.nexusmods.com/{ctx.nexus_domain}/mods/{mod['nexus']}?tab=files" if mod.get("nexus") else mod.get("url", ""))
             if mod.get("pick"):
                 s += f"\n  {'':<{w}}             pick: {mod['pick']}"
         flag = "" if mod.get("enabled", True) else " (disabled in manifest)"
@@ -297,27 +306,27 @@ def cmd_inspect(ctx, args):
 
 
 def post_install(ctx, mod, st):
-    if mod.get("post") == "skse_launcher_swap":
-        loader = ctx.game / "skse64_loader.exe"
-        launcher = ctx.game / "SkyrimSELauncher.exe"
+    if mod.get("post") in ("skse_launcher_swap", "launcher_swap"):
+        loader = ctx.game / ctx.loader_exe
+        launcher = ctx.game / ctx.launcher_exe
         bdir = ctx.state / "backup" / "skse"
         bdir.mkdir(parents=True, exist_ok=True)
-        bk = bdir / "SkyrimSELauncher.exe"
+        bk = bdir / ctx.launcher_exe
         if not loader.exists():
-            print("  ! skse64_loader.exe not found; launcher swap skipped")
+            print(f"  ! {ctx.loader_exe} not found; launcher swap skipped")
             return
         if not bk.exists() and launcher.exists():
             shutil.copy2(launcher, bk)
         shutil.copy2(loader, launcher)
         st["launcher_swapped"] = True
-        print("  launcher swap: SkyrimSELauncher.exe is now the SKSE loader (Steam's Play button launches SKSE)")
+        print(f"  launcher swap: {ctx.launcher_exe} is now the {ctx.loader_name} loader (Steam's Play button launches {ctx.loader_name})")
 
 
 def undo_post(ctx, mod, st):
     if st.get("launcher_swapped"):
-        bk = ctx.state / "backup" / "skse" / "SkyrimSELauncher.exe"
+        bk = ctx.state / "backup" / "skse" / ctx.launcher_exe
         if bk.exists():
-            shutil.copy2(bk, ctx.game / "SkyrimSELauncher.exe")
+            shutil.copy2(bk, ctx.game / ctx.launcher_exe)
             bk.unlink()
             print("  launcher swap undone (stock launcher restored)")
 
@@ -450,7 +459,7 @@ def cmd_uninstall(ctx, args):
 
 
 def cmd_plugins(ctx, args):
-    header = ["# This file is used by Skyrim to keep track of your downloaded content.",
+    header = [f"# This file is used by {ctx.game_name} to keep track of your downloaded content.",
               "# Please do not modify this file."]
     managed = []
     for mod in ctx.mods:
@@ -529,9 +538,10 @@ def cmd_verify(ctx, args):
 def cmd_res(ctx, args):
     """Set the game resolution in SkyrimPrefs.ini (the Bethesda launcher is replaced by the SKSE loader, so this is the knob)."""
     import re
-    ini = expand(ctx.m["config"].get("prefs_ini", "~/Documents/My Games/Skyrim Special Edition/SkyrimPrefs.ini"))
-    if subprocess.run(["pgrep", "-f", "SkyrimSE[.]exe"], capture_output=True).returncode == 0 and not ctx.force:
-        raise SystemExit("Skyrim is running and rewrites SkyrimPrefs.ini on exit; quit it first (or --force to write anyway)")
+    ini = ctx.prefs_ini
+    exe_pat = ctx.game_exe.replace(".exe", "[.]exe")
+    if subprocess.run(["pgrep", "-f", exe_pat], capture_output=True).returncode == 0 and not ctx.force:
+        raise SystemExit(f"{ctx.game_name} is running and rewrites {ini.name} on exit; quit it first (or --force to write anyway)")
     s = ini.read_text(encoding="utf-8", errors="surrogateescape")
     if args.size is None:
         w = re.search(r"(?m)^iSize W=(\d+)", s); h = re.search(r"(?m)^iSize H=(\d+)", s)
@@ -568,7 +578,8 @@ def cmd_res(ctx, args):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--manifest", default=str(HERE / "mods.json"))
+    ap.add_argument("--manifest", default=os.environ.get("SKYMOD_MANIFEST") or str(HERE / "mods.json"),
+                    help="mods.json to drive (default: the one beside this script, or $SKYMOD_MANIFEST); ../fallout4_mods/mods.json drives Fallout 4")
     ap.add_argument("--force", action="store_true", help="skip the 'wrapper is running' guard")
     ap.add_argument("-v", "--verbose", action="store_true")
     sub = ap.add_subparsers(dest="cmd", required=True)
