@@ -35,7 +35,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 DATA_MARKERS = {"textures", "meshes", "interface", "scripts", "skse", "sound", "strings", "seq",
-                "music", "shadersfx", "grass", "lodsettings", "facegendata", "dyndolod", "video"}
+                "music", "shadersfx", "grass", "lodsettings", "facegendata", "dyndolod", "video",
+                "f4se", "mcm", "materials", "vis", "programs"}   # the last five: Fallout 4
 PLUGIN_EXT = (".esp", ".esm", ".esl")
 ARCHIVE_EXT = (".7z", ".zip", ".rar")
 JUNK = {".ds_store", "__macosx", "thumbs.db"}
@@ -133,7 +134,7 @@ class Ctx:
         for pat in self.wrapper_patterns:
             r = subprocess.run(["pgrep", "-f", pat], capture_output=True, text=True)
             if r.returncode == 0:
-                raise SystemExit(f"a {ctx.game_name} wrapper is running (pgrep -f '{pat}' matched). Quit Steam in the wrapper first, or use --force.")
+                raise SystemExit(f"a {self.game_name} wrapper is running (pgrep -f '{pat}' matched). Quit Steam in the wrapper first, or use --force.")
 
 
 def walk_files(root):
@@ -152,7 +153,7 @@ def detect_data_root(root):
         if not c.is_dir():
             continue
         names = {k.name.lower() for k in c.iterdir()}
-        if names & DATA_MARKERS or any(n.endswith(PLUGIN_EXT) or n.endswith(".bsa") for n in names):
+        if names & DATA_MARKERS or any(n.endswith(PLUGIN_EXT) or n.endswith((".bsa", ".ba2")) for n in names):
             return c
     return None
 

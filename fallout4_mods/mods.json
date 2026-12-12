@@ -11,46 +11,213 @@
     "game_dir": "/Applications/Ported Games/Steambuild 32 64bit Metal.app/Contents/SharedSupport/prefix/drive_c/Program Files (x86)/Steam/steamapps/common/Fallout 4",
     "plugins_txt": "/Applications/Ported Games/Steambuild 32 64bit Metal.app/Contents/SharedSupport/prefix/drive_c/users/Wineskin/AppData/Local/Fallout4/Plugins.txt",
     "state_dir": "~/Games/Fallout 4 Mods/state",
-    "downloads": ["~/Games/Fallout 4 Mods/downloads", "~/Downloads"],
-    "running_patterns": ["Steambuild 32 64bit Metal[.]app/Contents/SharedSupport/wine"]
+    "downloads": [
+      "~/Games/Fallout 4 Mods/downloads",
+      "~/Downloads"
+    ],
+    "running_patterns": [
+      "Steambuild 32 64bit Metal[.]app/Contents/SharedSupport/wine"
+    ]
   },
   "mods": [
-    {"id": "f4se", "name": "Fallout 4 Script Extender 0.7.9 (game 1.11.240)", "nexus": 42147, "file_id": 407709, "pick": "Fallout 4 Script Extender (MAIN)",
-     "include": [{"from_marker": "f4se_loader.exe"}], "post": "launcher_swap",
-     "notes": "Engine plugin loader. Installs next to Fallout4.exe; Fallout4Launcher.exe is swapped for f4se_loader.exe so Steam's Play runs F4SE (original kept in state/backup/skse)."},
-    {"id": "address-library", "name": "Address Library for F4SE Plugins (1.11.240)", "nexus": 47327, "file_id": 408268, "pick": "Address Library - All In One",
-     "notes": "Version-independent offsets; every NG-style F4SE plugin below needs it."},
-    {"id": "high-fps-physics-fix", "name": "High FPS Physics Fix 0.8.23", "nexus": 44798, "file_id": 410628, "pick": "High FPS Physics Fix (MAIN, 2026-09-08)",
-     "notes": "Unties game speed from frame rate, fixes >60 fps physics, cuts loading times. F4SE plugin."},
-    {"id": "mcm", "name": "Mod Configuration Menu 1.11.240", "nexus": 21497, "file_id": 409624, "pick": "Mod Configuration Menu 1.11.240",
-     "notes": "Settings page for mods (FallUI HUD layouts, HFPF options). F4SE plugin."},
-    {"id": "ufo4p", "name": "Unofficial Fallout 4 Patch 2.2.2a", "nexus": 4598, "file_id": 407774, "pick": "Unofficial Fallout 4 Patch", "plugins": "auto",
-     "notes": "Bug fixes. Needs all six DLC (owned). Load right after the DLC."},
-    {"id": "xdi", "name": "Extended Dialogue Interface 1.11.240", "nexus": 27216, "file_id": 409623, "pick": "Extended Dialogue Interface 1.11.240", "plugins": "auto",
-     "notes": "Full dialogue lines instead of paraphrases, no 4-option limit. F4SE plugin + esp."},
-    {"id": "insignificant-object-remover", "name": "Insignificant Object Remover 1.0", "nexus": 9835, "file_id": 40702, "pick": "Insignificant Object Remover", "plugins": "auto",
-     "notes": "Removes small rocks/debris: fewer draw calls, no visible loss."},
-    {"id": "vivid-fallout-aio", "name": "Vivid Fallout - All in One - Best Choice 2.2.3", "nexus": 25714, "file_id": 392180, "pick": "Vivid Fallout - All in One - Best Choice (742 MB)", "plugins": "auto",
-     "notes": "Reworked landscape/architecture/clutter textures at sensible sizes: better looking and lighter on memory than vanilla."},
-    {"id": "vivid-weathers", "name": "Vivid Weathers 2.23", "nexus": 15466, "file_id": 250910, "pick": "Vivid Weathers - Weathers and Seasons for Fallout 4", "plugins": "auto",
-     "notes": "75+ new weathers, new cloud textures, lore-friendly colours. Weather only, so it does not touch cells (PRP-safe)."},
-    {"id": "pipboy-flashlight", "name": "Pip-Boy Flashlight 5.0.2", "nexus": 10840, "file_id": 65415, "pick": "Pip-Boy Flashlight (MAIN 5.0.2)", "plugins": "auto", "enabled": false,
-     "notes": "Projected beam instead of the omnidirectional glow. Optional; off by default."},
-    {"id": "fallui-inventory", "name": "FallUI - Inventory 2.2.1", "nexus": 48758, "file_id": 254844, "pick": "FallUI - Inventory",
-     "notes": "Sortable, filterable inventory/container/barter screens. Interface files only."},
-    {"id": "fallui-hud", "name": "FallUI - HUD 1.7.1", "nexus": 51813, "file_id": 257220, "pick": "FallUI - HUD",
-     "notes": "Configurable HUD (layouts via MCM). Interface files only."},
-    {"id": "fallui-map", "name": "FallUI - Map 2.1", "nexus": 49920, "file_id": 238011, "pick": "FallUI - Map",
-     "notes": "Location list with search, one-click fast travel favourites. Interface files only."},
-    {"id": "faster-terminal-displays", "name": "Faster Terminal Displays (20x)", "nexus": 937, "file_id": 49501, "pick": "Faster Terminal Displays (20x) Creation Kit Version", "plugins": "auto",
-     "notes": "Terminal text appears 20x faster."},
-    {"id": "everyones-best-friend", "name": "Everyone's Best Friend 3.0.0", "nexus": 13459, "file_id": 88106, "pick": "Everyone's Best Friend v3.0.0", "plugins": "auto",
-     "notes": "Dogmeat plus one companion at the same time, done through game mechanics."},
-    {"id": "lowered-weapons", "name": "Lowered Weapons 1.1", "nexus": 522, "file_id": 1197, "pick": "Lowered Weapons 1.1", "plugins": "auto", "enabled": false,
-     "notes": "Weapon lowers when not firing. Optional; off by default."},
-    {"id": "prp", "name": "Previsibines Repair Pack - Full 81.11 (1.11.240)", "nexus": 46403, "file_id": 421986, "pick": "Previsibines Repair Pack - Full (1.11.240) (2.1 GB)", "plugins": "auto",
-     "notes": "Rebuilt precombines/previs for the whole game: the biggest frame-rate fix there is, especially downtown Boston. Needs UFO4P. Loads LAST."},
-    {"id": "prp-update", "name": "Previsibines Repair Pack - Update 81.11 (With FH Delete)", "nexus": 46403, "file_id": 421987, "pick": "Previsibines Repair Pack - Update (With FH Delete)", "archive": ["Previsibines Repair Pack - Update*"], "plugins": "auto",
-     "notes": "Hotfix layer over the Full pack. Installs after prp."}
+    {
+      "id": "f4se",
+      "name": "Fallout 4 Script Extender 0.7.9 (game 1.11.240)",
+      "nexus": 42147,
+      "file_id": 407709,
+      "pick": "Fallout 4 Script Extender (MAIN)",
+      "include": [
+        {
+          "from_marker": "f4se_loader.exe",
+          "to": "",
+          "exclude": [
+            "src/*",
+            "*.txt",
+            "*.tar.gz"
+          ]
+        }
+      ],
+      "post": "launcher_swap",
+      "notes": "Engine plugin loader. Installs next to Fallout4.exe; Fallout4Launcher.exe is swapped for f4se_loader.exe so Steam's Play runs F4SE (original kept in state/backup/skse)."
+    },
+    {
+      "id": "address-library",
+      "name": "Address Library for F4SE Plugins (1.11.240)",
+      "nexus": 47327,
+      "file_id": 408268,
+      "pick": "Address Library - All In One",
+      "notes": "Version-independent offsets; every NG-style F4SE plugin below needs it."
+    },
+    {
+      "id": "high-fps-physics-fix",
+      "name": "High FPS Physics Fix 0.8.23",
+      "nexus": 44798,
+      "file_id": 410628,
+      "pick": "High FPS Physics Fix (MAIN, 2026-09-08)",
+      "notes": "Unties game speed from frame rate, fixes >60 fps physics, cuts loading times. F4SE plugin."
+    },
+    {
+      "id": "mcm",
+      "name": "Mod Configuration Menu 1.11.240",
+      "nexus": 21497,
+      "file_id": 409624,
+      "pick": "Mod Configuration Menu 1.11.240",
+      "notes": "Settings page for mods (FallUI HUD layouts, HFPF options). F4SE plugin."
+    },
+    {
+      "id": "ufo4p",
+      "name": "Unofficial Fallout 4 Patch 2.2.2a",
+      "nexus": 4598,
+      "file_id": 407774,
+      "pick": "Unofficial Fallout 4 Patch",
+      "plugins": "auto",
+      "notes": "Bug fixes. Needs all six DLC (owned). Load right after the DLC."
+    },
+    {
+      "id": "xdi",
+      "name": "Extended Dialogue Interface 1.11.240",
+      "nexus": 27216,
+      "file_id": 409623,
+      "pick": "Extended Dialogue Interface 1.11.240",
+      "plugins": "auto",
+      "notes": "Full dialogue lines instead of paraphrases, no 4-option limit. F4SE plugin + esp."
+    },
+    {
+      "id": "insignificant-object-remover",
+      "name": "Insignificant Object Remover 1.0",
+      "nexus": 9835,
+      "file_id": 40702,
+      "pick": "Insignificant Object Remover",
+      "plugins": "auto",
+      "notes": "Removes small rocks/debris: fewer draw calls, no visible loss.",
+      "include": [
+        {
+          "from": "Insignificant Object Remover/01-Full",
+          "to": "Data"
+        }
+      ]
+    },
+    {
+      "id": "vivid-fallout-aio",
+      "name": "Vivid Fallout - All in One - Best Choice 2.2.3",
+      "nexus": 25714,
+      "file_id": 392180,
+      "pick": "Vivid Fallout - All in One - Best Choice (742 MB)",
+      "plugins": "auto",
+      "notes": "Reworked landscape/architecture/clutter textures at sensible sizes: better looking and lighter on memory than vanilla."
+    },
+    {
+      "id": "vivid-weathers",
+      "name": "Vivid Weathers 2.23",
+      "nexus": 15466,
+      "file_id": 250910,
+      "pick": "Vivid Weathers - Weathers and Seasons for Fallout 4",
+      "plugins": "auto",
+      "notes": "75+ new weathers, new cloud textures, lore-friendly colours. Weather only, so it does not touch cells (PRP-safe)."
+    },
+    {
+      "id": "pipboy-flashlight",
+      "name": "Pip-Boy Flashlight 5.0.2",
+      "nexus": 10840,
+      "file_id": 65415,
+      "pick": "Pip-Boy Flashlight (MAIN 5.0.2)",
+      "plugins": "auto",
+      "enabled": false,
+      "notes": "Projected beam instead of the omnidirectional glow. Optional; off by default."
+    },
+    {
+      "id": "fallui-inventory",
+      "name": "FallUI - Inventory 2.2.1",
+      "nexus": 48758,
+      "file_id": 254844,
+      "pick": "FallUI - Inventory",
+      "notes": "Sortable, filterable inventory/container/barter screens. Interface files only.",
+      "include": [
+        {
+          "from": "FallUI - Inventory",
+          "to": "Data"
+        }
+      ]
+    },
+    {
+      "id": "fallui-hud",
+      "name": "FallUI - HUD 1.7.1",
+      "nexus": 51813,
+      "file_id": 257220,
+      "pick": "FallUI - HUD",
+      "notes": "Configurable HUD (layouts via MCM). Interface files only.",
+      "include": [
+        {
+          "from": "FallUI - HUD",
+          "to": "Data"
+        }
+      ]
+    },
+    {
+      "id": "fallui-map",
+      "name": "FallUI - Map 2.1",
+      "nexus": 49920,
+      "file_id": 238011,
+      "pick": "FallUI - Map",
+      "notes": "Location list with search, one-click fast travel favourites. Interface files only.",
+      "include": [
+        {
+          "from": "FallUI - Map",
+          "to": "Data"
+        }
+      ]
+    },
+    {
+      "id": "faster-terminal-displays",
+      "name": "Faster Terminal Displays (20x)",
+      "nexus": 937,
+      "file_id": 49501,
+      "pick": "Faster Terminal Displays (20x) Creation Kit Version",
+      "plugins": "auto",
+      "notes": "Terminal text appears 20x faster."
+    },
+    {
+      "id": "everyones-best-friend",
+      "name": "Everyone's Best Friend 3.0.0",
+      "nexus": 13459,
+      "file_id": 88106,
+      "pick": "Everyone's Best Friend v3.0.0",
+      "plugins": "auto",
+      "notes": "Dogmeat plus one companion at the same time, done through game mechanics."
+    },
+    {
+      "id": "lowered-weapons",
+      "name": "Lowered Weapons 1.1",
+      "nexus": 522,
+      "file_id": 1197,
+      "pick": "Lowered Weapons 1.1",
+      "plugins": "auto",
+      "enabled": false,
+      "notes": "Weapon lowers when not firing. Optional; off by default."
+    },
+    {
+      "id": "prp",
+      "name": "Previsibines Repair Pack - Full 81.11 (1.11.240)",
+      "nexus": 46403,
+      "file_id": 421986,
+      "pick": "Previsibines Repair Pack - Full (1.11.240) (2.1 GB)",
+      "plugins": "auto",
+      "notes": "Rebuilt precombines/previs for the whole game: the biggest frame-rate fix there is, especially downtown Boston. Needs UFO4P. Loads LAST.",
+      "archive": [
+        "Previsibines Repair Pack - Full*"
+      ]
+    },
+    {
+      "id": "prp-update",
+      "name": "Previsibines Repair Pack - Update 81.11 (With FH Delete)",
+      "nexus": 46403,
+      "file_id": 421987,
+      "pick": "Previsibines Repair Pack - Update (With FH Delete)",
+      "archive": [
+        "Previsibines Repair Pack - Update*"
+      ],
+      "plugins": [],
+      "notes": "Hotfix layer over the Full pack. Installs after prp."
+    }
   ]
 }
