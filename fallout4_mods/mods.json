@@ -54,7 +54,8 @@
       "nexus": 44798,
       "file_id": 410628,
       "pick": "High FPS Physics Fix (MAIN, 2026-09-08)",
-      "notes": "Unties game speed from frame rate, fixes >60 fps physics, cuts loading times. F4SE plugin."
+      "notes": "Unties game speed from frame rate, fixes >60 fps physics, cuts loading times. F4SE plugin. DISABLED 2026-12-11: first modded session crashed (0xC0000005) ~100 s into the world; its IDXGISwapChain::Present hook on the D3DMetal swap chain is the prime suspect. Re-test alone once the rest is proven stable.",
+      "enabled": false
     },
     {
       "id": "mcm",
