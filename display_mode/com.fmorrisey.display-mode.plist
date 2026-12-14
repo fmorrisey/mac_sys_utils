@@ -15,8 +15,8 @@
         <key>DISPLAY_MODE_REQUIRE_MODE</key><string>3840x2160</string>
         <key>DISPLAY_MODE_NOTIFY</key><string>1</string>
         <!-- run after any display change (DM_WIDTH/DM_HEIGHT/DM_HZ/DM_IDENTITY in the environment);
-             here: keep Skyrim's resolution equal to the connected display (refuses while Skyrim runs) -->
-        <key>DISPLAY_MODE_ON_CHANGE</key><string>__HOME__/Code/mac_sys_utils/skyrim_mods/skymod.py res auto</string>
+             here: keep Skyrim's and Fallout 4's resolution equal to the connected display (each refuses while its game runs) -->
+        <key>DISPLAY_MODE_ON_CHANGE</key><string>__HOME__/Code/mac_sys_utils/skyrim_mods/skymod.py res auto; __HOME__/Code/mac_sys_utils/skyrim_mods/skymod.py --manifest __HOME__/Code/mac_sys_utils/fallout4_mods/mods.json res auto</string>
         <!-- do not switch while a Wine game is running (it would lose its audio); 0 to switch regardless -->
         <key>DISPLAY_MODE_GAME_GUARD</key><string>1</string>
         <!-- keep the lid-closed Mac awake across a TV link blink: pmset disablesleep 1 while the TV is present on AC,
